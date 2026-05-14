@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>高速ストップルーレット</title>
+
+<style>
+
+body{
+    margin:0;
+    background:#1b1b2f;
+    color:white;
+    font-family:sans-serif;
+
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+
+    padding:20px;
+}
+
+h1{
+    margin-bottom:20px;
+}
+
+.controls{
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+    flex-wrap:wrap;
+}
+
+input{
+    padding:10px;
+    font-size:16px;
+    width:120px;
+    border:none;
+    border-radius:8px;
+}
+
+button{
+    padding:10px 18px;
+    font-size:16px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+#startBtn{
+    background:#2196f3;
+    color:white;
+}
+
+#stopBtn{
+    background:#f44336;
+    color:white;
+}
+
+#createBtn{
+    background:#4caf50;
+    color:white;
+}
+
+.roulette-wrapper{
+    position:relative;
+    width:420px;
+    height:420px;
+}
+
+canvas{
+    background:white;
+    border-radius:50%;
+}
+
+.pointer{
+    position:absolute;
+
+    top:-10px;
+    left:50%;
+
+    transform:translateX(-50%);
+
+    width:0;
+    height:0;
+
+    border-left:20px solid transparent;
+    border-right:20px solid transparent;
+    border-top:40px solid gold;
+
+    z-index:10;
+}
+
+#result{
+    margin-top:20px;
+    font-size:30px;
+    font-weight:bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🎯 1部のルーレット ❤</h1>
+
+<div class="controls">
+
+    <input
+        type="number"
+        id="segmentsInput"
+        min="2"
+        max="50"
+        value="8"
+    >
+
+    <button id="createBtn" onclick="createRoulette()">
+        作成
+    </button>
+
+    <button id="startBtn" onclick="startSpin()">
+        回す
+    </button>
+
+    <button id="stopBtn" onclick="stopSpin()">
+        止める
+    </button>
+
+</div>
+
+<div class="roulette-wrapper">
+
+    <div class="pointer"></div>
+
+    <canvas
+        id="roulette"
+        width="400"
+        height="400"
+    ></canvas>
+
+</div>
+
+<div id="result"></div>
+
+<script>
+
+const canvas = document.getElementById("roulette");
+const ctx = canvas.getContext("2d");
+
+const centerX = 200;
+const centerY = 200;
+const radius = 200;
+
+let segmentCount = 8;
+
+let rotation = 0;
+
+let spinning = false;
+
+/*
+  減速中か
+*/
+let isStopping = false;
+
+/*
+  現在速度
+*/
+let speed = 0;
+
+/*
+  通常回転速度
+*/
+const maxSpeed = 0.35;
+
+/*
+  減速率
+  0.985〜0.995くらいが自然
+*/
+const friction = 0.985;
+
+function getColor(i){
+
+    const hue =
+        i * (360 / segmentCount);
+
+    return `hsl(${hue},80%,60%)`;
+}
+
+function drawRoulette(){
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    const anglePerSegment =
+        (Math.PI * 2) / segmentCount;
+
+    for(let i=0;i<segmentCount;i++){
+
+        /*
+          真上始まりにするため
+          -Math.PI/2 を加える
+        */
+        const startAngle =
+            rotation
+            + i * anglePerSegment
+            - Math.PI / 2;
+
+        const endAngle =
+            startAngle + anglePerSegment;
+
+        // 扇形
+        ctx.beginPath();
+
+        ctx.moveTo(centerX, centerY);
+
+        ctx.arc(
+            centerX,
+            centerY,
+            radius,
+            startAngle,
+            endAngle
+        );
+
+        ctx.closePath();
+
+        ctx.fillStyle = getColor(i);
+
+        ctx.fill();
+
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 2;
+
+        ctx.stroke();
+
+        // 数字
+        ctx.save();
+
+        ctx.translate(
+            centerX,
+            centerY
+        );
+
+        ctx.rotate(
+            startAngle
+            + anglePerSegment / 2
+        );
+
+        ctx.textAlign = "right";
+
+        ctx.fillStyle = "black";
+
+        ctx.font = "bold 22px sans-serif";
+
+        ctx.fillText(
+            i + 1,
+            radius - 20,
+            8
+        );
+
+        ctx.restore();
+    }
+}
+
+function animate(){
+
+    if(spinning){
+
+        rotation += speed;
+
+        rotation %= Math.PI * 2;
+
+        /*
+          減速処理
+        */
+        if(isStopping){
+
+            speed *= friction;
+
+            /*
+              一定以下で停止
+            */
+            if(speed < 0.002){
+
+                speed = 0;
+
+                spinning = false;
+
+                isStopping = false;
+
+                showResult();
+            }
+        }
+    }
+
+    drawRoulette();
+
+    requestAnimationFrame(animate);
+}
+
+function createRoulette(){
+
+    const value =
+        parseInt(
+            document.getElementById(
+                "segmentsInput"
+            ).value
+        );
+
+    if(
+        isNaN(value)
+        || value < 2
+        || value > 50
+    ){
+        alert("2〜50");
+        return;
+    }
+
+    segmentCount = value;
+
+    rotation = 0;
+
+    document.getElementById(
+        "result"
+    ).textContent = "";
+
+    drawRoulette();
+}
+
+function startSpin(){
+
+    /*
+      二重起動防止
+    */
+    if(spinning) return;
+
+    spinning = true;
+
+    isStopping = false;
+
+    speed = maxSpeed;
+
+    document.getElementById(
+        "result"
+    ).textContent = "回転中...";
+}
+
+function stopSpin(){
+
+    /*
+      回転してないなら無視
+    */
+    if(!spinning) return;
+
+    /*
+      減速開始
+    */
+    isStopping = true;
+}
+
+function showResult(){
+
+    const anglePerSegment =
+        (Math.PI * 2) / segmentCount;
+
+    /*
+      rotationを0〜2πへ正規化
+    */
+    const normalized =
+        (
+            rotation % (Math.PI * 2)
+            + Math.PI * 2
+        ) % (Math.PI * 2);
+
+    /*
+      真上ポインタ判定
+
+      回転方向を逆算
+    */
+    let index =
+        Math.floor(
+            (
+                (Math.PI * 2 - normalized)
+                % (Math.PI * 2)
+            )
+            / anglePerSegment
+        );
+
+    /*
+      1-indexed
+    */
+    const result = index + 1;
+
+    document.getElementById(
+        "result"
+    ).textContent =
+        `🎉 結果 : ${result}`;
+}
+
+drawRoulette();
+
+animate();
+
+</script>
+
+</body>
+</html>

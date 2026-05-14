@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ランダムルーレット</title>
+
+<style>
+    body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(135deg, #1e1e2f, #3a3a6a);
+        font-family: sans-serif;
+        color: white;
+    }
+
+    .container {
+        text-align: center;
+        background: rgba(255,255,255,0.1);
+        padding: 40px;
+        border-radius: 20px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 0 20px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+        margin-bottom: 20px;
+    }
+
+    input {
+        width: 100px;
+        padding: 10px;
+        font-size: 18px;
+        text-align: center;
+        border: none;
+        border-radius: 10px;
+    }
+
+    button {
+        margin-top: 20px;
+        padding: 12px 30px;
+        font-size: 18px;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        background: #ff9800;
+        color: white;
+        transition: 0.2s;
+    }
+
+    button:hover {
+        transform: scale(1.05);
+        background: #ffb74d;
+    }
+
+    #result {
+        margin-top: 30px;
+        font-size: 80px;
+        font-weight: bold;
+        transition: transform 0.2s;
+    }
+
+    .animate {
+        animation: pop 0.3s;
+    }
+
+    @keyframes pop {
+        0%   { transform: scale(0.5); }
+        70%  { transform: scale(1.2); }
+        100% { transform: scale(1.0); }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🎲 何がでるかな？？ 🎲</h1>
+
+    <p>最大値を入力</p>
+    <input type="number" id="maxNum" value="10" min="1">
+
+    <br>
+
+    <button onclick="roll()">押す！</button>
+
+    <div id="result">?</div>
+</div>
+
+<script>
+function roll() {
+    const max = parseInt(document.getElementById("maxNum").value);
+
+    if (max <= 0 || isNaN(max)) {
+        alert("1以上を入力してください");
+        return;
+    }
+
+    const result = Math.floor(Math.random() * max) + 1;
+
+    const resultDiv = document.getElementById("result");
+
+    resultDiv.textContent = result;
+
+    resultDiv.classList.remove("animate");
+
+    // アニメーション再実行
+    void resultDiv.offsetWidth;
+
+    resultDiv.classList.add("animate");
+}
+</script>
+
+</body>
+</html>
